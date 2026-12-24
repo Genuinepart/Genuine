@@ -35,7 +35,7 @@ export function builtInFaq(ctx: { warrantyDays: number; returnDays: number; hand
           q: "How do I place an order?",
           a: "Add parts to your cart and send your order request. We confirm availability, fitment and shipping, then email you a secure payment link, usually within one business day. Nothing is charged until you approve it.",
         },
-        { q: "Can I make an offer on a part?", a: "Yes. Use the **Make an offer** button on any part, or [contact us](/contact?topic=part-request) with the part and your price." },
+        { q: "Can I make an offer on a part?", a: "Yes. [Contact us](/contact?topic=part-request) with the part and your price." },
       ],
     },
     {

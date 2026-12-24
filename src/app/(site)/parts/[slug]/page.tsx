@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeCheck, CarFront, ExternalLink, MessageSquareText, SearchCheck, ShieldCheck, Truck, Undo2 } from "lucide-react";
+import { BadgeCheck, CarFront, ExternalLink, SearchCheck, ShieldCheck, Truck, Undo2 } from "lucide-react";
 import { EbayWordmark } from "@/components/brand/ebay-wordmark";
 import { AddToCartButton } from "@/components/cart/add-to-cart";
 import { ProductGallery } from "@/components/catalog/product-gallery";
@@ -188,7 +188,7 @@ async function ProductView({ params }: { params: PageProps<"/parts/[slug]">["par
             )}
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {soldOut ? (
-                <Button size="lg" disabled>
+                <Button size="lg" disabled className="sm:col-span-2">
                   {sold ? "Sold" : "Sold out"}
                 </Button>
               ) : (
@@ -196,11 +196,6 @@ async function ProductView({ params }: { params: PageProps<"/parts/[slug]">["par
                   <CartButton productId={product.id} title={product.title} sku={product.sku} stock={product.quantity} />
                 </Suspense>
               )}
-              <Button asChild size="lg" variant="outline" className={soldOut ? undefined : "sm:col-span-2"}>
-                <Link href={`/contact?topic=part-request&sku=${encodeURIComponent(product.sku)}`}>
-                  <MessageSquareText aria-hidden /> Make an offer
-                </Link>
-              </Button>
               {product.ebayUrl && !soldOut ? (
                 <Button asChild size="lg" variant="outline" className="sm:col-span-2">
                   <a href={product.ebayUrl} target="_blank" rel="noopener noreferrer">
