@@ -1,5 +1,5 @@
 import { authentic, payment } from "@/lib/clover/core.mjs";
-import { checkoutDb } from "@/lib/clover/server";
+import { settle } from "@/lib/clover/orders";
 
 export async function POST(request: Request) {
   const secret = process.env.CLOVER_WEBHOOK_SECRET;
@@ -11,11 +11,13 @@ export async function POST(request: Request) {
   try { body=JSON.parse(raw); } catch { return new Response(null,{status:400}); }
   const paid = payment(body,process.env.CLOVER_MERCHANT_ID);
   if (paid) {
-    const {error,data} = await checkoutDb().rpc("clover_paid",{
-      sid:paid.session, pid:paid.id, cents:paid.cents
-    });
-    if (error) return new Response(null,{status:503});
-    if (data !== "paid") console.error("Clover payment requires manual review",paid.id);
+    try {
+      const result=await settle(paid.session,paid.id,paid.cents);
+      if (result==="review") console.error("Review payment in Orders",paid.id);
+    } catch {
+      console.error("Check payment and inventory in Orders",paid.id);
+      return new Response(null,{status:503});
+    }
   }
   return new Response(null,{status:200});
 }

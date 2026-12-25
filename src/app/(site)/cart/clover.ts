@@ -1,6 +1,7 @@
 "use server";
 
-import { createHash, randomUUID } from "node:crypto";
+import { reserve, sessionKey } from "@/lib/clover/orders";
+import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -41,20 +42,21 @@ async function begin(form:FormData) {
   if (!price) return null;
   const customer=await getCustomer();
   const db=checkoutDb();
-  const reference=randomUUID();
-  const {data:number,error}=await db.rpc("clover_reserve",{ref:reference, details:{
+  const order=await reserve({
     customer:customer?.customer.userId ?? null,name:d.name, email:d.email,phone:d.phone,method:d.delivery,
     address:addr,shipping:freight,tax:price.tax,total:price.total,
     items:view.lines.map(l=>({product_id:l.productId,quantity:l.quantity,price:cents(l.price),
       warranty_tier:l.warranty.id,warranty_label:l.warranty.label,warranty_days:l.warranty.days,
       warranty_unit_price:l.warranty.unitPrice}))
-  }});
-  if (error || !number) return null;
+  });
+  if (!order) return null;
+  const {id:reference,number}=order;
+  try {
   const lines=view.lines.map(l=>({name:l.sku+" - "+l.title.slice(0,55),unitQty:l.quantity,
     price:cents(l.price)+cents(l.warranty.unitPrice),note:number+" / "+l.warranty.label+" warranty"}));
   if (freight) lines.push({name:"Shipping",unitQty:1,price:freight,note:number});
   if (price.tax) lines.push({name:"Tax",unitQty:1,price:price.tax,note:number});
-  if (lines.reduce((s,l)=>s+l.unitQty*l.price,0)!==price.total) return null;
+  if (lines.reduce((s,l)=>s+l.unitQty*l.price,0)!==price.total) return order.cancel();
   const result=await fetch(config.base+"/invoicingcheckoutservice/v1/checkouts",{
     method:"POST",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000),
     headers:{"Content-Type":"application/json","X-Clover-Merchant-Id":config.merchant,
@@ -63,15 +65,18 @@ async function begin(form:FormData) {
       redirectUrls:{success:config.origin+"/api/clover/return/"+reference,
         failure:config.origin+"/cart?clover=failed"}})
   });
-  if (!result.ok) return null;
+  if (!result.ok) return order.cancel();
   const {href,checkoutSessionId}=await result.json();
-  if (!checkoutSessionId || typeof href!=="string" || !trustedCheckout(href)) return null;
-  const linked=await db.from("clover_sessions").update({session_id:checkoutSessionId})
-    .eq("ref",reference).is("session_id",null).select("ref").single();
-  if (linked.error || !linked.data) return null;
+  if (typeof checkoutSessionId!=="string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(checkoutSessionId) ||
+      typeof href!=="string" || !trustedCheckout(href) || !(Date.now()-order.created<60000)) return order.cancel();
+  const linked=await db.from("orders").update({stripe_checkout_session_id:sessionKey(checkoutSessionId)})
+    .eq("id",reference).eq("status","new").eq("stripe_checkout_session_id",order.hold)
+    .eq("total",price.total/100).is("deleted_at",null).select("id").single();
+  if (linked.error || !linked.data) return order.cancel();
   (await cookies()).set("clover_cart",reference+"."+createHash("sha256").update(JSON.stringify(cart)).digest("hex"),
     {secure:true,httpOnly:true,sameSite:"lax",path:"/",maxAge:3600});
   return href;
+  } catch { return order.cancel(); }
 }
 
 export async function startClover(form:FormData) {

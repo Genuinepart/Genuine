@@ -1,31 +1,31 @@
-# Genuine Auto & Truck Parts | Clover Hosted Checkout
+# Immediate Clover checkout for the existing store
 
-This is a staging implementation for the supplied Next.js store. It defaults to off. The existing request form stays available. No credentials are included. Never paste real keys into GitHub, client-side code, or a chat.
+Use this update on the clover-checkout branch that already contains the checkout form, core.mjs and the existing tests. It replaces the earlier approach. No new Supabase tables or functions are required. Do not apply the proposed 20261225000800_clover.sql migration. Remove that unexecuted proposal from the feature branch before merging if it has never been applied. If already applied, consult the database owner before changing migration history.
 
-## Installation
+## What customers see
 
-1. Start a branch from the supplied main revision. Merge src/app/(site)/cart/page.tsx and add src/app/(site)/cart/clover.ts, src/lib/clover, src/app/api/clover, tests/clover.test.mjs, docs/CLOVER.md and the migration ending in 0800_clover.sql. Preserve any newer store changes. Do not upload a ZIP as a repository file.
-2. On a development machine with Node 24 and npm run npm ci, node tests/clover.test.mjs, npm run typecheck, npm run lint and npm run build. The local checks completed here were the five Node tests and syntax parsing of the four new TypeScript files. Full build, database and provider tests remain required.
-3. Use an isolated Supabase staging project with migrations through 0700. Back up first and apply supabase/migrations/20261225000800_clover.sql once through the SQL Editor. Keep service role access server-side. The migration creates a protected session table and two service-role routines. No automatic removal of orders.
-4. Set up a Vercel preview with its own HTTPS NEXT_PUBLIC_SITE_URL, staging Supabase keys, FORM_RATE_LIMIT_SALT and sandbox merchant. Keep live secrets in Production only. Under Clover Hosted checkout preference, set the webhook URL to the preview origin plus /api/clover/webhook. Use a publicly reachable HTTPS endpoint. Generate the signing secret and store it as CLOVER_WEBHOOK_SECRET in Vercel. Do not overwrite an existing integration. If another service uses this callback, resolve routing before continuing.
-5. Set CLOVER_API_TOKEN and CLOVER_MERCHANT_ID to the matching sandbox credentials. Set CLOVER_MODE to sandbox. Keep Clover tipping, extra shipping charges and automatic extra taxes off for this checkout. Use email-only customer prefill support. If your Clover configuration requires first and last name separately, adapt the form and request before activation.
-6. Confirm actual shipping tiers in admin settings, enable checkout and set CLOVER_TAX_RULES as a server-only JSON object. Each key is pickup, a US state code, or a state and five-digit ZIP such as AZ-85001. Exact ZIP overrides state. Each value MUST contain parts, warranty and shipping as integer basis points. For example 825 represents 8.25 percent. Sandbox fixture ONLY, not a tax recommendation
+An eligible cart offers Pay with Clover for pickup or shipping. The server checks availability, product prices, warranties, shipping and the configured tax rules. The customer reviews the final amount on Clover and pays without staff approval. Freight and unconfigured destinations retain the request form. A browser return alone cannot mark an order paid.
 
-    {"pickup":{"parts":825,"warranty":0,"shipping":0},"AZ-85001":{"parts":825,"warranty":0,"shipping":0}}
+## Before a preview test
 
-Use only merchant-approved rates for locations where the rule applies to the full area and product class. There is no address validation, automatic jurisdiction lookup or tax filing. For varying rates within a ZIP, use a proper tax service before enabling that destination. Unsupported destinations, unconfirmed shipping, and freight should use the existing quote form. Shipping uses the store's weight rules, including default weights. This is not live carrier pricing. Tax is a separate line, so verify Clover reporting and receipts before launch.
-7. Deploy preview. Test with sandbox cards and compare parts, quantities, warranties, shipping, tax and receipt totals. Verify a real signed callback, merchant ID, session ID, amount format and payment ID. Confirm the order shows paid once, stock drops once, and the return page clears only the matching cart. Test decline, redirect without payment, duplicate notifications, tampered signature, pending refresh, concurrent checkout for the last unit, expired session, pickup and freight. Verify no credentials appear in client responses.
-8. After testing, apply the migration to the backed-up production database. Use the production site origin and its matching Clover callback and signing secret. Set approved production rules. Switch CLOVER_MODE to live only on Vercel Production and deploy. Verify the first order against Clover before fulfillment.
+1. Merge the enclosed files into the root of clover-checkout. Do not put the ZIP itself into GitHub. Keep main unchanged. Check the diff against the current branch and verify the Vercel Preview build.
+2. Run node tests/clover.test.mjs and node tests/clover-orders.test.mjs on Node 24. Run npm ci, npm run typecheck and npm run build in the project environment. Mock checks do not establish that a live merchant or Supabase project works.
+3. Confirm that the store already has create_order_request_v2 from migration 0700, the service role variable, and the two unused unique Stripe reference columns in orders. This version reuses stripe_checkout_session_id for a prefixed session digest and stripe_payment_intent_id for a prefixed payment reference. Do not enable if another integration consumes those fields without checking the prefix. No Stripe service is called.
+4. Use separate staging data for payment tests. Do not point sandbox payments at live inventory. Verify preview Vercel variables for the database first. Use an HTTPS NEXT_PUBLIC_SITE_URL matching that deployment. Provide sandbox-only CLOVER_MERCHANT_ID, CLOVER_API_TOKEN and CLOVER_WEBHOOK_SECRET with CLOVER_MODE set to sandbox. Keep every credential server-only. Set the sandbox merchant callback to the preview origin followed by /api/clover/webhook. It must be reachable by Clover. Disable extra taxes and tips on Clover, and check support for email-only customer prefill. Keep all keys out of GitHub.
+5. Set CLOVER_TAX_RULES to JSON with approved pickup and shipping rules. Keys are pickup, a two-letter state, or a state and five-digit ZIP joined by a hyphen. Values contain parts, shipping and warranty rates as integer basis points. A ZIP rule takes precedence over state. A sandbox-only example follows. These are arbitrary test values.
 
-## Operations
+    {"pickup":{"parts":800,"warranty":0,"shipping":0},"AZ-85001":{"parts":800,"warranty":0,"shipping":0}}
 
-An order begins as New with a Clover pending note. Online checkout holds stock against other Clover checkouts for 18 minutes. Abandoned orders stay in New for staff reconciliation. Failed session creation can also leave a temporary hold. No automated cleanup, staff email, external marketplace inventory lock, or refund sync is included. Check Clover before cancelling any pending order. Do not issue a second payment link for a pending transaction. Do not edit totals or stock during a hold. Handle refunds through Clover and reconcile separately.
+Use only approved rules that cover all addresses and items within an enabled area. This is not an address or jurisdiction lookup. Confirm shipping pricing, warranty treatment, rounding, and reporting before launch. The store must have confirmed shipping rates for delivery checkout. Tax appears as a separate amount on the Clover item list.
+6. Test pickup, shipping, declines, returned sessions, concurrent carts, insufficient stock, expired holds, duplicate callbacks, delayed callbacks, total mismatch and signed approval in staging. Compare Clover receipts, the admin timeline and actual stock. Verify a real signed event supplies the expected amount in cents and session ID. Verify the default checkout form supports the contact fields used by this merchant.
+7. Only after approval and successful staging tests, use the matching production secrets, production callback, production tax configuration and CLOVER_MODE set to live on Vercel Production. The dashboard URL observed was https://www.genuinepartstore.com/admin. Confirm the canonical domain before configuring any callback. To disable new sessions remove CLOVER_TAX_RULES and redeploy while keeping the webhook active.
 
-Only signed approved events with the expected amount can automatically mark an order paid. An unrecognized amount, late approval, or stock conflict requires manual review in Supabase clover_sessions and the order timeline. Check logs for unmatched payment IDs. Reconcile pending orders against Clover daily and before releasing parts. A browser redirect is never proof of payment.
+## Operations and limitations
 
-To pause new online orders, remove CLOVER_TAX_RULES and redeploy. Keep the webhook, secret and merchant ID active for outstanding payments.
+Orders appear under New while pending. One pending Clover checkout per product is allowed for up to 18 minutes, even for multi-unit stock. This is an application check, not a transactional database lock or a reservation across eBay, POS and other stock edits. Stale New orders remain for review. Never send a second payment link or manually change an active order until reconciled.
 
-Official references
-- https://docs.clover.com/dev/docs/creating-a-hosted-checkout-session
-- https://docs.clover.com/dev/docs/ecomm-hosted-checkout-webhook
-- https://docs.clover.com/dev/docs/redirecting-customers
+Signed matching approvals claim the order once before decrementing stock. The individual database writes are not one transaction. A crash or stock conflict can leave a paid transaction under New or partial stock deductions. Review the Clover payment, order notes, events and all stock quantities before taking action. Avoid using the manual Paid action after any automatic stock deductions. Check delayed payments and refunds separately. Reconcile against Clover before fulfillment. No automatic refund processing or staff email is included.
+
+References
+https://docs.clover.com/dev/docs/creating-a-hosted-checkout-session
+https://docs.clover.com/dev/docs/ecomm-hosted-checkout-webhook
