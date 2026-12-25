@@ -1,3 +1,6 @@
+import { SpamFields } from "@/components/forms/fields";
+import { startClover } from "./clover";
+import { clover, policies } from "@/lib/clover/server";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -181,6 +184,32 @@ async function CartView({ searchParams }: { searchParams: PageProps<"/cart">["se
         ) : null}
         {live.length > 0 && flags.checkoutEnabled ? (
           <section id="checkout" aria-labelledby="checkout-title" className="scroll-mt-52 rounded-xl border-2 border-foreground bg-card p-6 shadow-sm">
+            {params.clover ? <p role="alert" className="mb-4 rounded-lg border p-4">Checkout could not be completed. Check your address, availability and shipping coverage or request a quote below. If you attempted payment, check with us before trying again.</p> : null}
+            {clover() && !missing && lines.every(l=>l.available && !l.product.isFreight) &&
+              (policies().pickup || (shipping.kind==="quote" && Object.keys(policies()).length>0)) ? (
+              <form action={startClover} className="mb-6 grid gap-3 border-b pb-6 text-sm">
+                <h2 className="font-display text-xl font-bold uppercase">Pay online</h2>
+                <p>Review the final amount including tax on Clover before paying. For freight or other destinations, request a quote below.</p>
+                <SpamFields />
+                
+                <label>Full name<input name="name" required maxLength={100} autoComplete="name" defaultValue={session?.customer.name ?? ""} className="block w-full rounded-md border p-2" /></label>
+                <label>Email<input name="email" type="email" required autoComplete="email" defaultValue={session?.customer.email ?? ""} className="block w-full rounded-md border p-2" /></label>
+                <label>Phone<input name="phone" type="tel" required minLength={7} autoComplete="tel" defaultValue={session?.customer.phone ?? ""} className="block w-full rounded-md border p-2" /></label>
+                {policies().pickup ? <Button name="delivery" value="pickup" type="submit">Pay with Clover · Phoenix pickup</Button> : null}
+                {shipping.kind==="quote" && Object.keys(policies()).some(k=>k!=="pickup") ? (
+                  <details className="rounded-lg border p-3">
+                    <summary className="cursor-pointer font-semibold">Ship to a US address</summary>
+                    <div className="mt-3 grid gap-3">
+                      <label>Street and unit<input name="line1" autoComplete="street-address" className="block w-full rounded-md border p-2" /></label>
+                      <label>City<input name="city" autoComplete="address-level2" className="block w-full rounded-md border p-2" /></label>
+                      <label>State (2 letters)<input name="region" maxLength={2} autoComplete="address-level1" className="block w-full rounded-md border p-2" /></label>
+                      <label>ZIP (5 digits)<input name="postal_code" inputMode="numeric" maxLength={5} autoComplete="postal-code" className="block w-full rounded-md border p-2" /></label>
+                      <Button name="delivery" value="ship" type="submit">Review shipping and pay with Clover</Button>
+                    </div>
+                  </details>
+                ) : null}
+              </form>
+            ) : null}
             <h2 id="checkout-title" className="flex items-center gap-2 font-display text-xl font-bold tracking-wide uppercase">
               <CreditCard className="size-5 text-primary" aria-hidden /> Request checkout
             </h2>
@@ -322,3 +351,5 @@ export default function CartPage(props: PageProps<"/cart">) {
     </>
   );
 }
+
+
