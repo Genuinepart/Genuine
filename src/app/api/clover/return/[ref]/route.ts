@@ -14,7 +14,7 @@ export async function GET(_request:Request, context:{params:Promise<{ref:string}
   const paid=data?.state==="paid";
   if (paid && key===ref+"."+createHash("sha256").update(JSON.stringify(await readCart())).digest("hex"))
     await writeCart([]);
-  const number=/^GA-[0-9]+$/.test(data?.order_number) ? data.order_number : "";
+  const number = /^GA-[0-9]+$/.test(data?.order_number ?? "") ? (data?.order_number ?? "") : "";
   return new Response(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Genuine Auto &amp; Truck Parts</title><main style="max-width:36rem;margin:10vh auto;padding:2rem;font:18px system-ui">
     <strong>GENUINE AUTO &amp; TRUCK PARTS</strong><h1>${paid?"Payment received":"Checking payment"}</h1>
