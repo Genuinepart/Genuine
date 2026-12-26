@@ -1,4 +1,3 @@
-// Preview-only Clover sandbox test. No database access.
 const API = "https://apisandbox.dev.clover.com/invoicingcheckoutservice/v1/checkouts";
 const TEST_MERCHANT = "TG3SSJTN19EB1";
 
@@ -6,7 +5,7 @@ const headers = {
   "Content-Type": "text/html; charset=utf-8",
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer",
+  "Referrer-Policy": "same-origin",
   "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 };
 
@@ -46,7 +45,14 @@ export async function GET() {
 export async function POST(request: Request) {
   if (!enabled()) return new Response("Not found", {status:404});
 
-  if (request.headers.get("origin") !== new URL(request.url).origin) {
+  const allowedOrigins = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL
+  ].filter(Boolean).map(host => `https://${host}`);
+
+  const origin = request.headers.get("origin");
+
+  if (!origin || !allowedOrigins.includes(origin)) {
     return page("Open the test page directly.", false, 403);
   }
 
