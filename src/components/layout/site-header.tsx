@@ -22,11 +22,11 @@ export async function SiteHeader() {
   const hasPhone = !isPlaceholder(business.phone);
 
   return (
-    <header className="sticky top-0 z-40 bg-inverse text-inverse-foreground">
-      {/* Utility bar */}
-      <div className="hidden border-b border-inverse-border bg-inverse-2 md:block">
-        <div className="mx-auto flex h-9 max-w-7xl items-center justify-between gap-4 px-4 text-xs text-inverse-muted sm:px-6">
-          <ul className="flex items-center gap-5">
+    <header className="sticky -top-[37px] z-40 bg-inverse text-inverse-foreground md:top-0">
+      {/* Utility bar. Below md it holds only the phone link and scrolls away (the header's negative top is its height). */}
+      <div className="border-b border-inverse-border bg-inverse-2">
+        <div className="mx-auto flex h-9 max-w-7xl items-center justify-center gap-4 px-4 text-xs text-inverse-muted sm:px-6 md:justify-between">
+          <ul className="hidden items-center gap-5 md:flex">
             <li className="inline-flex items-center gap-1.5">
               <Truck className="size-3.5 text-inverse-accent" aria-hidden /> Nationwide shipping
             </li>
@@ -38,8 +38,11 @@ export async function SiteHeader() {
             </li>
           </ul>
           {hasPhone ? (
-            <a href={telHref(business.phone)} className="inline-flex items-center gap-1.5 font-semibold text-inverse-foreground hover:text-inverse-accent">
-              <Phone className="size-3.5" aria-hidden /> {business.phone}
+            <a
+              href={telHref(business.phone)}
+              className="inline-flex h-full items-center gap-1.5 font-semibold whitespace-nowrap text-inverse-foreground tabular-nums hover:text-inverse-accent"
+            >
+              <Phone className="size-3.5 text-inverse-accent" aria-hidden /> Call {business.phone}
             </a>
           ) : (
             <Link href="/contact" className="inline-flex items-center gap-1.5 font-semibold text-inverse-foreground hover:text-inverse-accent">

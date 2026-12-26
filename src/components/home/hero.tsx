@@ -52,7 +52,21 @@ export async function Hero() {
         ))}
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 pt-14 pb-10 sm:px-6 sm:pt-20 lg:pt-24">
+      {/* Vehicle finder: first thing in the hero, above the headline */}
+      <div className="relative mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
+        <div className="rounded-2xl border border-inverse-border bg-inverse-2/85 p-4 shadow-2xl shadow-black/50 backdrop-blur-sm sm:p-6">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 className="flex items-center gap-3 font-display text-2xl font-bold tracking-wide uppercase">
+              <span aria-hidden className="h-6 w-1 bg-primary" />
+              Find your part
+            </h2>
+            <p className="text-sm text-inverse-muted">Choose your vehicle to see matching parts in stock.</p>
+          </div>
+          <VehicleSearch years={years} categories={categories} tone="dark" />
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-7xl px-4 pt-10 pb-14 sm:px-6 sm:pt-14 sm:pb-20">
         <div className="max-w-3xl">
           <p className="inline-flex items-center gap-2 rounded-sm border border-inverse-border bg-inverse-2/80 px-3 py-1 text-xs font-semibold tracking-wider text-inverse-muted uppercase motion-safe:animate-fade-up">
             <Wrench className="size-3.5 text-inverse-accent" aria-hidden />
@@ -91,20 +105,6 @@ export async function Hero() {
             <Stat key={s.label} value={statValue(s.value)} countTo={s.value === "{parts}" && parts ? parts : undefined} label={s.label} />
           ))}
         </dl>
-      </div>
-
-      {/* Vehicle finder */}
-      <div className="relative mx-auto max-w-7xl px-4 pb-14 sm:px-6 sm:pb-20">
-        <div className="rounded-2xl border border-inverse-border bg-inverse-2/85 p-4 shadow-2xl shadow-black/50 backdrop-blur-sm sm:p-6">
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 className="flex items-center gap-3 font-display text-2xl font-bold tracking-wide uppercase">
-              <span aria-hidden className="h-6 w-1 bg-primary" />
-              Find your part
-            </h2>
-            <p className="text-sm text-inverse-muted">Choose your vehicle to see matching parts in stock.</p>
-          </div>
-          <VehicleSearch years={years} categories={categories} tone="dark" />
-        </div>
       </div>
     </section>
   );

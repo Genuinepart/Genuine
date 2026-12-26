@@ -67,7 +67,7 @@ export const siteConfig = {
   // Contact & location (contact page, header, footer, packing slips, JSON-LD)
   // --------------------------------------------------------------------------
   contact: {
-    phone: todo("phone"), // TODO: confirm with client, e.g. "(602) 555-0100"
+    phone: "602-848-8884",
     email: todo("email"), // TODO: confirm with client
     address: {
       street: todo("street address"), // TODO: confirm with client, e.g. "1234 W Example Rd"
