@@ -6,7 +6,7 @@ import { VEHICLE_REFERENCE } from "./vehicle-reference";
 
 /**
  * Browser-driven import, server side. Same mapping as scripts/import-ebay.ts:
- * products upsert by SKU, fitment rebuilt from the parsed title, leaf categories created
+ * products upsert by SKU (or eBay item number when the SKU changed on eBay), fitment rebuilt from the parsed title, leaf categories created
  * from eBay categories, every row logged to import_rows. Runs with the service role
  * (imports are admin-only; authorization happens in the calling Server Action).
  */
@@ -59,7 +59,28 @@ async function syncLeafCategories(db: Db, products: ProductImport[]) {
   return new Map(rows.map((r) => [r.ebay_category_id, r.id]));
 }
 
-export type BatchResult = { created: number; updated: number; failed: number; skus: string[] };
+export type BatchResult = { created: number; updated: number; skipped: number; failed: number; skus: string[] };
+
+/**
+ * A listing keeps its eBay item number when its SKU is added or edited on eBay. Moves such
+ * products to the new SKU first, so the upsert updates them instead of creating a duplicate.
+ * Listings with variations are left alone: there, several SKUs share one item number.
+ */
+async function adoptChangedSkus(db: Db, items: { sku: string; itemId: string }[]): Promise<string[]> {
+  if (!items.length) return [];
+  const found = (await must(
+    db.from("products").select("id, external_ids").eq("source", "ebay").in("external_ids->>ebay_item_id", items.map((i) => i.itemId)),
+    "match eBay items",
+  )) as { id: string; external_ids: { ebay_item_id?: string | number } }[];
+  const adopted: string[] = [];
+  for (const { sku, itemId } of items) {
+    const matches = found.filter((p) => String(p.external_ids.ebay_item_id) === itemId);
+    if (matches.length !== 1 || items.filter((i) => i.itemId === itemId).length !== 1) continue;
+    await must(db.from("products").update({ sku }).eq("id", matches[0].id), "update changed SKU");
+    adopted.push(sku);
+  }
+  return adopted;
+}
 
 /** Validates + maps + writes one batch (≤ 250 rows). Safe to retry: everything is an upsert. */
 export async function commitBatch(db: Db, jobId: string, batch: RawRow[]): Promise<BatchResult> {
@@ -69,12 +90,17 @@ export async function commitBatch(db: Db, jobId: string, batch: RawRow[]): Promi
       ? { ...r, ok: true as const, product: mapActiveListingRow(check.data) }
       : { ...r, ok: false as const, error: check.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
   });
-  const good = results.filter((r): r is Extract<(typeof results)[number], { ok: true }> => r.ok);
+  const valid = results.filter((r): r is Extract<(typeof results)[number], { ok: true }> => r.ok);
+  // The same SKU twice in one batch would make Postgres reject the whole batch: keep the last row.
+  const lastRow = new Map(valid.map((r) => [r.product.sku, r.rowNumber]));
+  const good = valid.filter((r) => lastRow.get(r.product.sku) === r.rowNumber);
   const { makeId, modelId } = await loadMaps(db);
   const categoryId = await syncLeafCategories(db, good.map((r) => r.product));
 
   const skus = good.map((r) => r.product.sku);
   const existing = new Set(skus.length ? ((await must(db.from("products").select("sku").in("sku", skus), "load existing")) as { sku: string }[]).map((p) => p.sku) : []);
+  const unseen = good.filter((r) => !existing.has(r.product.sku) && !r.raw["Variation details"]?.trim());
+  for (const sku of await adoptChangedSkus(db, unseen.map((r) => ({ sku: r.product.sku, itemId: String(r.product.externalIds.ebay_item_id) })))) existing.add(sku);
 
   const upserted = good.length
     ? ((await must(
@@ -113,22 +139,28 @@ export async function commitBatch(db: Db, jobId: string, batch: RawRow[]): Promi
 
   let created = 0;
   let updated = 0;
+  let skipped = 0;
   let failed = 0;
   await must(
     db.from("import_rows").upsert(
       results.map((r) => {
         if (!r.ok) {
           failed++;
-          return { job_id: jobId, row_number: r.rowNumber, raw: r.raw, status: "failed", error_message: r.error };
+          return { job_id: jobId, row_number: r.rowNumber, raw: r.raw, status: "failed", product_id: null, error_message: r.error, warnings: [] };
+        }
+        const kept = lastRow.get(r.product.sku);
+        if (kept !== r.rowNumber) {
+          skipped++;
+          return { job_id: jobId, row_number: r.rowNumber, raw: r.raw, status: "skipped", product_id: idBySku.get(r.product.sku) ?? null, error_message: `Same SKU as line ${kept}: that row was used`, warnings: [] };
         }
         const was = existing.has(r.product.sku);
         if (was) updated++;
         else created++;
-        return { job_id: jobId, row_number: r.rowNumber, raw: r.raw, status: was ? "updated" : "created", product_id: idBySku.get(r.product.sku) ?? null, warnings: r.product.fitment.warnings };
+        return { job_id: jobId, row_number: r.rowNumber, raw: r.raw, status: was ? "updated" : "created", product_id: idBySku.get(r.product.sku) ?? null, error_message: null, warnings: r.product.fitment.warnings };
       }),
       { onConflict: "job_id,row_number" },
     ),
     "log import rows",
   );
-  return { created, updated, failed, skus };
+  return { created, updated, skipped, failed, skus };
 }

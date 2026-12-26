@@ -12,6 +12,8 @@ type Preview = {
   filename: string;
   rows: { rowNumber: number; raw: Record<string, string> }[];
   valid: number;
+  /** Rows whose SKU appears again in the file; each SKU becomes one product. */
+  repeated: number;
   invalid: { rowNumber: number; error: string }[];
   stats: { years: number; make: number; model: number; pn: number };
   sample: { sku: string; title: string; price: number; vehicle: string; group: string; warnings: string[] }[];
@@ -67,6 +69,7 @@ export function CsvImporter() {
         filename: file.name,
         rows,
         valid: products.length,
+        repeated: products.length - new Set(products.map((p) => p.sku)).size,
         invalid,
         stats: {
           years: products.filter((p) => p.fitment.years.length).length,
@@ -163,6 +166,10 @@ export function CsvImporter() {
             <div>
               <p className="font-display text-lg font-bold tracking-wide uppercase">Dry run: {preview.filename}</p>
               <p className="text-sm text-muted-foreground">{preview.rows.length.toLocaleString()} rows · {preview.valid.toLocaleString()} valid · {preview.invalid.length} invalid</p>
+              <p className="text-sm text-muted-foreground">
+                Parts already in the store are updated, not added again.
+                {preview.repeated ? ` ${preview.repeated.toLocaleString()} repeated SKUs in this file will be merged.` : ""}
+              </p>
             </div>
             <span className={cn("inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs font-bold uppercase", preview.invalid.length ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800")}>
               {preview.invalid.length ? <AlertTriangle className="size-3.5" aria-hidden /> : <CheckCircle2 className="size-3.5" aria-hidden />}

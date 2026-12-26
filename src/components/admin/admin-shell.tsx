@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   Car,
+  ContactRound,
   ChevronsLeft,
   ChevronsRight,
   ExternalLink,
@@ -35,6 +36,7 @@ const ICONS: Record<string, LucideIcon> = {
   products: Package,
   vehicles: Car,
   leads: Inbox,
+  contacts: ContactRound,
   customers: Users,
   imports: Upload,
   content: FileText,

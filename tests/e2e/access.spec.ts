@@ -2,7 +2,7 @@ import { expect, test, type Browser } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { actionId, BASE, callAction, fixture, statePath, userClient, type Role } from "./helpers";
 
-const STAFF_AREAS = ["/admin", "/admin/orders", "/admin/products", "/admin/products/new", "/admin/vehicles", "/admin/vehicles/new", "/admin/leads", "/admin/customers"];
+const STAFF_AREAS = ["/admin", "/admin/orders", "/admin/products", "/admin/products/new", "/admin/vehicles", "/admin/vehicles/new", "/admin/leads", "/admin/contacts", "/admin/customers"];
 const ADMIN_ONLY = ["/admin/imports", "/admin/content", "/admin/settings", "/admin/activity"];
 const ALL = [...STAFF_AREAS, ...ADMIN_ONLY];
 

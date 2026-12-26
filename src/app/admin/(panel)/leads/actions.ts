@@ -32,6 +32,7 @@ export async function updateLead(input: z.input<typeof updateSchema>): Promise<A
   if (error) return dbError(error);
   if (!count) return { ok: false, message: "Lead not found." };
   revalidatePath("/admin/leads");
+  revalidatePath("/admin/contacts");
   revalidatePath(`/admin/leads/${type}/${id}`);
   return { ok: true, message: status ? `Marked ${status === "in_progress" ? "contacted" : status}` : "Saved" };
 }

@@ -71,8 +71,8 @@ export async function finishImport(input: z.input<typeof finishSchema>): Promise
   const { jobId, markMissingSold, seenSkus, aborted } = parsed.data;
   const { db } = ctx;
 
-  const count = async (status: "created" | "updated" | "failed") => (await db.from("import_rows").select("id", { count: "exact", head: true }).eq("job_id", jobId).eq("status", status)).count ?? 0;
-  const [created, updated, failed] = await Promise.all([count("created"), count("updated"), count("failed")]);
+  const count = async (status: "created" | "updated" | "skipped" | "failed") => (await db.from("import_rows").select("id", { count: "exact", head: true }).eq("job_id", jobId).eq("status", status)).count ?? 0;
+  const [created, updated, skipped, failed] = await Promise.all([count("created"), count("updated"), count("skipped"), count("failed")]);
 
   let markedSold = 0;
   if (markMissingSold && !aborted) {
@@ -91,7 +91,7 @@ export async function finishImport(input: z.input<typeof finishSchema>): Promise
 
   await db
     .from("import_jobs")
-    .update({ status: aborted ? "failed" : failed ? "completed_with_errors" : "completed", created_count: created, updated_count: updated, failed_count: failed, finished_at: new Date().toISOString() })
+    .update({ status: aborted ? "failed" : failed ? "completed_with_errors" : "completed", created_count: created, updated_count: updated, skipped_count: skipped, failed_count: failed, finished_at: new Date().toISOString() })
     .eq("id", jobId);
   await revalidateCatalog(ctx.auth.session.db);
   await logEvent(ctx.auth.session.db, "import.finish", "import_jobs", jobId, `CSV import: ${created} created, ${updated} updated, ${failed} failed${markedSold ? `, ${markedSold} marked sold` : ""}`);

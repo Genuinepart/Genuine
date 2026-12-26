@@ -37,6 +37,7 @@ export const ADMIN_NAV: NavItem[] = [
   { area: "products", label: "Products", href: "/admin/products", icon: "products", keywords: "parts inventory catalog" },
   { area: "vehicles", label: "Vehicles", href: "/admin/vehicles", icon: "vehicles", keywords: "donor dismantling cars" },
   { area: "leads", label: "Leads", href: "/admin/leads", icon: "leads", keywords: "requests messages offers sell car returns" },
+  { area: "leads", label: "Contact Form", href: "/admin/contacts", icon: "contacts", keywords: "contact people messages email phone" },
   { area: "customers", label: "Customers", href: "/admin/customers", icon: "customers", keywords: "users accounts" },
   { area: "imports", label: "Imports & Images", href: "/admin/imports", icon: "imports", keywords: "ebay csv photos" },
   { area: "content", label: "Content", href: "/admin/content", icon: "content", keywords: "business hours faq reviews policies home" },

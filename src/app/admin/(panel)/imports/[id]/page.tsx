@@ -40,6 +40,7 @@ async function JobView({ params, searchParams }: { params: PageProps<"/admin/imp
             ["Rows", job.total_rows.toLocaleString()],
             ["Created", job.created_count.toLocaleString()],
             ["Updated", job.updated_count.toLocaleString()],
+            ["Repeated in file", job.skipped_count.toLocaleString()],
             ["Failed", job.failed_count.toLocaleString()],
             ["Rows with warnings", (warnCount.count ?? 0).toLocaleString()],
             ["Source", job.source.replace(/_/g, " ")],

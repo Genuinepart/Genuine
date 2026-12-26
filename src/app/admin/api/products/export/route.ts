@@ -1,19 +1,12 @@
 import type { NextRequest } from "next/server";
 import { authorize } from "@/lib/admin/access";
+import { csvCell, csvResponse } from "@/lib/admin/csv";
 import { isMissingSchema } from "@/lib/admin/db";
 import { buildProductQuery, ebayItemId, loadCatalogRefs, parseProductFilters } from "@/lib/admin/products";
 
 const COLUMNS = ["sku", "title", "status", "condition", "price", "compare_at_price", "quantity", "oem_part_number", "interchange_numbers", "brand", "placement", "category", "ebay_item_id", "weight_lb", "is_freight", "slug", "updated_at"] as const;
 const SELECT = "id, sku, title, status, condition, price, compare_at_price, quantity, oem_part_number, interchange_numbers, brand, placement, category_id, external_ids, weight_lb, is_freight, slug, updated_at";
 const MAX_ROWS = 25_000;
-
-function csvCell(v: unknown): string {
-  if (v === null || v === undefined) return "";
-  const s = Array.isArray(v) ? v.join("|") : String(v);
-  // Neutralise spreadsheet formulas (CSV injection) and quote when needed.
-  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
 
 /** CSV of the current /admin/products filter (staff only, never cached). */
 export async function GET(request: NextRequest) {
@@ -47,11 +40,5 @@ export async function GET(request: NextRequest) {
   }
 
   const stamp = new Date().toISOString().slice(0, 10);
-  return new Response(`﻿${rows.join("\r\n")}\r\n`, {
-    headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="products-${stamp}.csv"`,
-      "Cache-Control": "no-store",
-    },
-  });
+  return csvResponse(`products-${stamp}.csv`, rows);
 }
