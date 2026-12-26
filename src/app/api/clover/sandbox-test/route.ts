@@ -26,7 +26,7 @@ function page(message: string, showForm = true, status = 200) {
 <style>
 body{font:20px system-ui;background:#f3f4f5;color:#172019}
 main{max-width:640px;margin:8vh auto;padding:32px;background:white;border-radius:12px}
-button{background:#167d39;color:white;padding:16px 24px;font:700 20px system-ui;border:0;border-radius:8px;cursor:pointer}
+button,a{display:inline-block;background:#167d39;color:white;padding:16px 24px;font:700 20px system-ui;border:0;border-radius:8px;cursor:pointer;text-decoration:none}
 </style>
 </head>
 <body><main>
@@ -98,14 +98,15 @@ export async function POST(request: Request) {
       return page("Untrusted checkout URL.", true, 502);
     }
 
-    return new Response(null, {
-      status:303,
-      headers:{
-        Location:url.toString(),
-        "Cache-Control":"no-store",
-        "Referrer-Policy":"no-referrer"
-      }
-    });
+    const safeLink = url.href.replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+    return page(
+      `✅ Connected successfully!<br><br><a href="${safeLink}" rel="noreferrer">Continue to Clover Checkout</a>`,
+      false
+    );
   } catch {
     return page("Unable to connect to Clover Sandbox.", true, 502);
   }
